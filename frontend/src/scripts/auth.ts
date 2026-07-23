@@ -1,12 +1,14 @@
 /**
  * auth.ts — Integración con Keycloak (OIDC / PKCE)
- * URL pública: http://localhost:8180  (accesible desde el navegador)
+ * URL pública: se calcula en runtime a partir del host desde el que se accede
+ * al frontend (mismo hostname, puerto 8180) — así funciona igual en local,
+ * en el VPS por IP, o en un dominio, sin tener que recompilar por entorno.
  * Realm:       loterias
  * Client:      loterias-app  (público, sin secreto)
  */
 import Keycloak from 'keycloak-js';
 
-const KEYCLOAK_URL   = 'http://localhost:8180';
+const KEYCLOAK_URL   = `${window.location.protocol}//${window.location.hostname}:8180`;
 const KEYCLOAK_REALM = 'loterias';
 const KEYCLOAK_CLIENT = 'loterias-app';
 
