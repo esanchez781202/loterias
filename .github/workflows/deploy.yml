@@ -1,0 +1,59 @@
+# Despliega automáticamente al VPS en cada push a "main".
+# 1) Sincroniza el código por rsync (solo lo nuevo/modificado)
+# 2) Reconstruye y reinicia los contenedores Docker en el servidor
+#
+# Requiere estos Secrets en GitHub:
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+#
+#   VPS_HOST     = 152.53.157.98
+#   VPS_USER     = deploy
+#   VPS_SSH_KEY  = <clave privada SSH completa de deploy_loterias>
+#   VPS_PORT     = 22   (opcional, por defecto 22)
+
+name: Deploy a VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}   # permite lanzarlo manualmente desde la pestaña Actions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Sincronizar ficheros por rsync (solo cambios)
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avz --delete
+            --exclude=.git/
+            --exclude=.github/
+            --exclude=node_modules/
+            --exclude=__pycache__/
+            --exclude=*.pyc
+            --exclude=.venv/
+            --exclude=venv/
+            --exclude=.env
+            --exclude=.env.*
+            --exclude=*.log
+          path: ./
+          remote_path: /opt/loterias/
+          remote_host: ${{ secrets.VPS_HOST }}
+          remote_user: ${{ secrets.VPS_USER }}
+          remote_key: ${{ secrets.VPS_SSH_KEY }}
+          remote_port: ${{ secrets.VPS_PORT }}
+
+      - name: Reconstruir y reiniciar contenedores en el VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+            cd /opt/loterias
+            docker compose up -d --build
+            docker compose ps
