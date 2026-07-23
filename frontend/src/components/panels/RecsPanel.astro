@@ -1,0 +1,94 @@
+---
+// Panel de predicciones/recomendaciones con backtest por fecha
+---
+<div id="panel-recs" class="apanel">
+
+  <!-- Cabecera fija con aviso -->
+  <div class="rec-header">
+    <div class="rec-header-left">
+      <h2>🔮 Predicciones para el próximo sorteo</h2>
+      <p id="recSubtitle">Basadas en análisis estadístico del historial completo</p>
+    </div>
+    <div class="rec-warn">
+      ⚠️ Las loterías son juegos de azar. Ningún sistema garantiza
+      aciertos. Estas predicciones son un análisis estadístico
+      informativo, no una garantía de resultado.
+    </div>
+  </div>
+
+  <!-- Selector de fecha para backtest -->
+  <div class="pred-date-bar" id="predDateBar">
+    <div class="pred-date-left">
+      <label for="predDate">📅 Calcular predicciones para:</label>
+      <input type="date" id="predDate" />
+      <button class="btn primary" id="btnPredDate">Calcular</button>
+      <button class="btn" id="btnPredReset" style="font-size:.76rem">
+        Volver a hoy
+      </button>
+    </div>
+    <div id="predDateStatus" class="pred-date-status inf">
+      Sin filtro de fecha — usando todo el historial
+    </div>
+  </div>
+
+  <!-- Rendimiento histórico de estrategias (justo bajo el selector de fecha) -->
+  <div id="predPerfSection" style="display:none"></div>
+
+  <!-- Resultado real vs predicción (visible tras seleccionar fecha) -->
+  <div id="predActualSection" style="display:none"></div>
+
+  <!-- Contenedor principal de predicciones -->
+  <div id="recContainer">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <span>Calculando predicciones…</span>
+    </div>
+  </div>
+
+  <!-- Agente IA — sólo visible para La Quiniela -->
+  <div id="qlAgentSection" style="display:none">
+    <div class="ql-agent-header">
+      <div class="ql-agent-title">
+        <span class="ql-agent-icon">🤖</span>
+        <div>
+          <strong>Agente IA — Análisis de partidos</strong>
+          <span id="qlAgentSubtitle">Combina H2H histórico, estadísticas de equipos y forma actual (web)</span>
+        </div>
+      </div>
+      <div class="ql-agent-actions">
+        <button class="btn" id="btnRefreshAgent" title="Recargar análisis del agente">↺ Actualizar</button>
+      </div>
+    </div>
+    <div id="qlAgentContainer">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span>Consultando agente…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agente IA — Loterias numéricas (Primitiva, EuroMillón, Gordo, Bonoloto) -->
+  <div id="lotAgentSection" style="display:none;margin-top:1.2rem;border:1px solid var(--border);border-radius:10px;overflow:hidden">
+    <div class="ql-agent-header">
+      <div class="ql-agent-title">
+        <span class="ql-agent-icon">🤖</span>
+        <div>
+          <strong>Agente IA — Análisis de patrones matemáticos</strong>
+          <div style="font-size:.72rem;color:var(--text2);margin-top:.15rem">
+            Detección de series, ciclos, progresiones y tendencias estadísticas
+          </div>
+        </div>
+      </div>
+      <div class="ql-agent-actions">
+        <button class="btn" id="btnRefreshLotAgent" title="Recargar análisis del agente">↺ Actualizar</button>
+      </div>
+    </div>
+    <div id="lotAgentContainer" style="padding:.8rem 1rem">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span>Analizando patrones…</span>
+      </div>
+    </div>
+  </div>
+
+</div>

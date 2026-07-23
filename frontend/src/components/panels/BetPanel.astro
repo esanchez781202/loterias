@@ -1,0 +1,69 @@
+---
+// Panel "Mi Apuesta" — formulario y resultados
+---
+<div id="panel-bet" class="apanel">
+
+  <!-- Formulario de entrada -->
+  <div class="bet-section">
+    <div class="bet-title">🎯 Introduce tu apuesta</div>
+    <!-- Generado dinámicamente por buildBetForm() en app.ts -->
+    <div id="betFormInner"></div>
+    <button class="btn primary" id="btnAnalyze"
+      style="margin-top:.5rem;padding:.55rem 1.4rem;font-size:.87rem">
+      🔍 Analizar apuesta
+    </button>
+    <button class="btn" id="btnClear" style="margin-top:.5rem;margin-left:.5rem">
+      🗑️ Limpiar
+    </button>
+  </div>
+
+  <!-- Resultados (visibles tras analizar) -->
+  <div id="betResults" style="display:none">
+
+    <!-- Calidad de números + último sorteo -->
+    <div class="bet-results">
+      <div class="br-card">
+        <div class="br-title">🎱 Tu apuesta — calidad de números</div>
+        <div id="brNumbers"></div>
+        <div id="brExtras"></div>
+        <div style="font-size:.7rem;color:var(--text2);margin-top:.5rem">
+          🔥 Caliente &nbsp;🌤 Templado &nbsp;❄️ Frío &nbsp;🧊 Muy frío
+        </div>
+      </div>
+      <div class="br-card">
+        <div class="br-title">📅 Último sorteo vs. tu apuesta</div>
+        <div id="brLastDraw"></div>
+      </div>
+    </div>
+
+    <!-- Distribución + mejor coincidencia -->
+    <div class="bet-results" style="margin-top:0">
+      <div class="br-card">
+        <div class="br-title">📊 Distribución de aciertos histórica</div>
+        <div id="brDistribution"></div>
+        <div style="font-size:.68rem;color:var(--text2);margin-top:.6rem">
+          Comparación apuesta original vs. apuesta mejorada
+        </div>
+      </div>
+      <div class="br-card">
+        <div class="br-title">🏆 Mejor coincidencia histórica</div>
+        <div id="brBestMatch"></div>
+      </div>
+    </div>
+
+    <!-- Apuesta mejorada -->
+    <div class="bet-section" id="brSuggested" style="border-color:rgba(63,185,80,.4)">
+      <div class="bet-title" style="color:#3fb950">💡 Apuesta optimizada sugerida</div>
+      <div id="brImprovements"></div>
+      <div id="brNewBet" style="margin-top:.7rem"></div>
+    </div>
+
+    <!-- Sorteos con ≥2 aciertos -->
+    <div class="bet-section">
+      <div class="bet-title">📋 Sorteos con ≥ 2 aciertos (mejores primero)</div>
+      <div id="brRecent"></div>
+    </div>
+
+  </div><!-- /betResults -->
+
+</div><!-- /panel-bet -->

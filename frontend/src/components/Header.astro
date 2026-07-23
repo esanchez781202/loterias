@@ -1,0 +1,23 @@
+---
+// Header, barra de estado y sección de autenticación
+---
+<header>
+  <h1>🎱 Analizador de <span>Loterías</span> Españolas</h1>
+  <div class="hactions">
+    <input type="file" id="csvFile" accept=".csv" style="display:none" />
+    <button class="btn" id="btnImport">📂 Importar CSV</button>
+    <button class="btn" id="btnSync">🔄 Sincronizar SELAE</button>
+    <button class="btn primary" id="btnSyncAll">⚡ Sync Todo</button>
+    <button class="btn" id="btnDiagnose"
+      title="Detectar y limpiar datos importados en la lotería incorrecta"
+      style="border-color:#e3b341;color:#e3b341">🔎 Diagnóstico</button>
+    <!-- Sección de auth: llenada por JS -->
+    <div id="authSection"></div>
+  </div>
+</header>
+
+<div class="status-bar">
+  <span class="dot" id="dbDot"></span>
+  <span id="dbStatus">Conectando…</span>
+  <span style="margin-left:auto" id="lastSync"></span>
+</div>

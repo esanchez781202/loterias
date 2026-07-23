@@ -1,0 +1,35 @@
+---
+// Panel para informar equipos de La Quiniela y consultar analisis por equipo
+---
+<div id="panel-teams" class="apanel">
+  <div class="teams-section">
+    <div class="teams-header">
+      <div>
+        <div class="teams-title">Equipos de la jornada</div>
+        <div class="teams-subtitle">Informa P1-P15 y, si lo conoces, el marcador para alimentar el goal average.</div>
+      </div>
+      <div class="teams-datebar">
+        <input type="date" id="teamsDate" />
+        <button class="btn" id="btnTeamsLoad">Cargar</button>
+        <button class="btn primary" id="btnTeamsSave">Guardar equipos</button>
+      </div>
+    </div>
+    <div id="teamsStatus" class="teams-status"></div>
+    <div id="teamsForm" class="teams-fixtures"></div>
+  </div>
+
+  <div class="teams-section">
+    <div class="teams-header">
+      <div>
+        <div class="teams-title">Analisis historico por equipo</div>
+        <div class="teams-subtitle">Cruza los equipos informados con resultados reales de Quiniela.</div>
+      </div>
+      <div class="teams-datebar">
+        <select id="teamSelect"></select>
+        <button class="btn" id="btnTeamsAnalyze">Actualizar analisis</button>
+      </div>
+    </div>
+    <div id="teamsSummary"></div>
+    <div id="teamDetail"></div>
+  </div>
+</div>

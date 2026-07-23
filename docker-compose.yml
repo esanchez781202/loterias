@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+
+  # -- Base de datos PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: loterias_db
+    environment:
+      POSTGRES_DB: loterias
+      POSTGRES_USER: loterias
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loterias -d loterias"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # -- API Python / FastAPI
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: loterias_api
+    environment:
+      DATABASE_URL: postgresql://loterias:${POSTGRES_PASSWORD}@db:5432/loterias
+      SYNC_ON_STARTUP: "true"
+      KEYCLOAK_URL: "http://keycloak:8080"
+      KEYCLOAK_REALM: "loterias"
+      FOOTBALL_DATA_API_KEY: ${FOOTBALL_DATA_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # -- Keycloak (H2 embebido, start-dev)
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    container_name: loterias_keycloak
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HTTP_ENABLED: "true"
+    command:
+      - start-dev
+      - --import-realm
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+      - keycloak_data:/opt/keycloak/data
+    ports:
+      - "8180:8080"
+    restart: unless-stopped
+
+  # -- Frontend Astro
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: loterias_web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  keycloak_data:

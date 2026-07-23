@@ -1,0 +1,60 @@
+---
+import Layout       from '../layouts/Layout.astro';
+import Header       from '../components/Header.astro';
+import HeatmapPanel   from '../components/panels/HeatmapPanel.astro';
+import FrequencyPanel from '../components/panels/FrequencyPanel.astro';
+import TimelinePanel  from '../components/panels/TimelinePanel.astro';
+import PairsPanel     from '../components/panels/PairsPanel.astro';
+import BetPanel       from '../components/panels/BetPanel.astro';
+import RecsPanel      from '../components/panels/RecsPanel.astro';
+import QuinielaTeamsPanel from '../components/panels/QuinielaTeamsPanel.astro';
+---
+
+<Layout title="Analizador de Loterías Españolas">
+
+  <!-- Cabecera + barra de estado -->
+  <Header />
+
+  <!-- Tabs de lotería (llenados por JS) -->
+  <div class="lot-tabs" id="lotTabs"></div>
+
+  <!-- Contenido principal -->
+  <div class="main">
+
+    <!-- Tarjetas de estadísticas (llenadas por JS) -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Tabs de análisis -->
+    <div class="atabs" id="atabs">
+      <div class="atab active"  data-panel="heatmap">🌡️ Mapa de Calor</div>
+      <div class="atab"         data-panel="frequency">📊 Frecuencias</div>
+      <div class="atab"         data-panel="timeline">📅 Evolución Temporal</div>
+      <div class="atab"         data-panel="pairs">🔗 Pares y Tríos</div>
+      <div class="atab"         data-panel="teams" id="tabTeams"
+           style="display:none;color:#58a6ff;font-weight:600">⚽ Equipos</div>
+      <div class="atab"         data-panel="bet"
+           style="color:#3fb950;font-weight:600">🎯 Mi Apuesta</div>
+      <div class="atab"         data-panel="recs"
+           style="color:#e3b341;font-weight:600">🔮 Predicciones</div>
+    </div>
+
+    <!-- Panels -->
+    <HeatmapPanel />
+    <FrequencyPanel />
+    <TimelinePanel />
+    <PairsPanel />
+    <QuinielaTeamsPanel />
+    <BetPanel />
+    <RecsPanel />
+
+  </div><!-- /main -->
+
+  <!-- Tooltip global -->
+  <div id="tip"></div>
+
+</Layout>
+
+<!-- Script de aplicación — procesado por Vite/Astro -->
+<script>
+  import '../scripts/app';
+</script>

@@ -1,0 +1,25 @@
+---
+// Panel de evolución temporal
+---
+<div id="panel-timeline" class="apanel">
+
+  <div class="tl-card">
+    <div class="chart-title">Matriz temporal de sorteos</div>
+    <div class="tl-controls">
+      <label style="font-size:.83rem;color:var(--text2)">Últimos:</label>
+      <select id="tlCount">
+        <option value="20">20 sorteos</option>
+        <option value="30" selected>30 sorteos</option>
+        <option value="50">50 sorteos</option>
+        <option value="100">100 sorteos</option>
+      </select>
+      <span style="font-size:.73rem;color:var(--text2)">
+        <span style="display:inline-block;width:12px;height:12px;background:#7c6fcd;border-radius:2px;vertical-align:middle"></span> Principal &nbsp;
+        <span style="display:inline-block;width:12px;height:12px;background:#e3b341;border-radius:2px;vertical-align:middle"></span> Complementario &nbsp;
+        <span style="display:inline-block;width:12px;height:12px;background:#3fb950;border-radius:2px;vertical-align:middle"></span> Estrella
+      </span>
+    </div>
+    <div class="tl-scroll" id="tlContainer"></div>
+  </div>
+
+</div>
