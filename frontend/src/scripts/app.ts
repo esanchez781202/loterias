@@ -295,7 +295,7 @@ function renderStats() {
 
   if (!total) {
     statsRow.innerHTML =
-      '<p style="color:var(--text2)">No hay sorteos en la base de datos. Pulsa Sincronizar SELAE.</p>';
+      '<p style="color:var(--text2)">No hay sorteos en la base de datos. Pulsa Sincronizar Datos.</p>';
     return;
   }
 
@@ -729,24 +729,47 @@ function renderQuinielaProfiles() {
   }
 }
 
+/** Traduce el resultado de /api/sync* (ver api/loteriasapi_client.py) a un
+ * mensaje de estado. status puede ser: ok | unsupported | budget_exceeded | error. */
+function syncResultMessage(r: any): { ok: boolean; text: string } {
+  switch (r?.status) {
+    case 'ok':
+      return { ok: true, text: `Sync ${r.lottery}: +${r.new_draws} sorteos nuevos` };
+    case 'unsupported':
+      return { ok: false, text: `${r.lottery}: no soportada todavía (${r.note || 'sin fuente disponible'})` };
+    case 'budget_exceeded':
+      return { ok: false, text: `${r.lottery}: límite mensual de loteriasapi.com alcanzado` };
+    default:
+      return { ok: false, text: `${r?.lottery ?? currentLot}: ${r?.detail || 'error al sincronizar'}` };
+  }
+}
+
 async function syncCurrent() {
-  setStatus('spin', 'Sincronizando con SELAE…');
+  setStatus('spin', 'Sincronizando datos…');
   try {
     const r = await apiPost(`/api/sync/${currentLot}`, {});
-    setStatus('ok', `Sync ${currentLot}: +${r.new_draws} sorteos nuevos`);
-    delete cache[currentLot];
-    await renderAll();
+    const { ok, text } = syncResultMessage(r);
+    setStatus(ok ? 'ok' : 'err', text);
+    if (ok) {
+      delete cache[currentLot];
+      await renderAll();
+    }
   } catch (e: any) {
     setStatus('err', 'Error al sincronizar: ' + e.message);
   }
 }
 
 async function syncAll() {
-  setStatus('spin', 'Sincronizando todas las loterías…');
+  setStatus('spin', 'Sincronizando datos de todas las loterías…');
   try {
-    const rs    = await apiPost('/api/sync', {});
-    const total = rs.reduce((a: number, r: any) => a + (r.new_draws || 0), 0);
-    setStatus('ok', `Sync completado · +${total} sorteos nuevos`);
+    const rs = await apiPost('/api/sync', {});
+    const ok = rs.filter((r: any) => r.status === 'ok');
+    const total = ok.reduce((a: number, r: any) => a + (r.new_draws || 0), 0);
+    const problems = rs.filter((r: any) => r.status !== 'ok');
+    const suffix = problems.length
+      ? ` (${problems.map((r: any) => syncResultMessage(r).text).join(' · ')})`
+      : '';
+    setStatus(problems.length ? 'err' : 'ok', `Sync completado · +${total} sorteos nuevos${suffix}`);
     Object.keys(cache).forEach(k => delete cache[k]);
     await renderAll();
   } catch (e: any) {

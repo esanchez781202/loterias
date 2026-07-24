@@ -32,6 +32,7 @@ services:
       KEYCLOAK_URL: "http://keycloak:8080"
       KEYCLOAK_REALM: "loterias"
       FOOTBALL_DATA_API_KEY: ${FOOTBALL_DATA_API_KEY}
+      LOTERIASAPI_API_KEY: ${LOTERIASAPI_API_KEY}
     ports:
       - "8000:8000"
     depends_on:

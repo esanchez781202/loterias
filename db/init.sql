@@ -129,6 +129,17 @@ CREATE INDEX IF NOT EXISTS idx_quiniela_matches_date ON quiniela_matches(draw_da
 CREATE INDEX IF NOT EXISTS idx_quiniela_matches_home ON quiniela_matches(LOWER(home_team));
 CREATE INDEX IF NOT EXISTS idx_quiniela_matches_away ON quiniela_matches(LOWER(away_team));
 
+-- ── Control de cuota mensual de loteriasapi.com ───────────────────
+-- Una fila por petición HTTP hecha a la API. Se consulta contando filas
+-- del mes natural en curso, para no superar el límite del plan contratado
+-- (ver LOTERIASAPI_MONTHLY_LIMIT en .env y api/loteriasapi_client.py).
+CREATE TABLE IF NOT EXISTS loteriasapi_requests (
+    id        SERIAL      PRIMARY KEY,
+    called_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_loteriasapi_requests_called_at ON loteriasapi_requests(called_at);
+
 -- Vista con metadatos de cada lotería
 CREATE OR REPLACE VIEW lottery_stats AS
 SELECT

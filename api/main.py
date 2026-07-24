@@ -1,6 +1,6 @@
 """
 API REST — Analizador de Loterías Españolas
-FastAPI + PostgreSQL + scraping SELAE automático
+FastAPI + PostgreSQL + sincronización automática vía loteriasapi.com
 """
 import asyncio
 import logging
@@ -24,7 +24,7 @@ from analysis import (
     quiniela_hits, normalize_quiniela_numbers,
 )
 from auth          import require_auth
-from scraper       import SELAEScraper
+import loteriasapi_client
 from quiniela_agent  import QuinielaAgent
 from lottery_agent   import LotteryPatternAgent
 from quiniela_json_importer import (
@@ -43,8 +43,26 @@ DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://loterias:loterias123@db:5
 SYNC_ON_STARTUP = os.getenv("SYNC_ON_STARTUP", "true").lower() == "true"
 LOTTERIES = ["primitiva", "euromillon", "gordo", "bonoloto", "quiniela"]
 
-scraper = SELAEScraper(DATABASE_URL)
+# Subconjunto a sincronizar automáticamente (cron + arranque). Por defecto,
+# todas menos quiniela (no soportada por loteriasapi_client todavía). Útil
+# para acotar el consumo de cuota mientras se evalúa el plan Free de
+# loteriasapi.com (50 peticiones/mes): p.ej. SYNC_LOTTERIES=primitiva
+_sync_lotteries_env = os.getenv("SYNC_LOTTERIES", "").strip()
+SYNC_LOTTERIES = (
+    [c.strip() for c in _sync_lotteries_env.split(",") if c.strip()]
+    if _sync_lotteries_env
+    else [c for c in LOTTERIES if c != "quiniela"]
+)
+
 scheduler = AsyncIOScheduler()
+
+
+async def sync_lottery_source(code: str) -> dict:
+    """Sincroniza una lotería contra loteriasapi.com (fuente única de
+    resultados — ver loteriasapi_client.py). Es una llamada HTTP bloqueante,
+    se ejecuta en un executor para no bloquear el event loop."""
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(None, loteriasapi_client.sync, code, DATABASE_URL)
 
 
 # ── Helpers de BD ─────────────────────────────────────────────────────────────
@@ -61,10 +79,10 @@ def dict_rows(cur) -> list:
 # ── Tarea de sincronización ───────────────────────────────────────────────────
 
 async def sync_all():
-    logger.info("Iniciando sincronización de todas las loterías con la SELAE…")
-    for code in LOTTERIES:
+    logger.info(f"Iniciando sincronización con loteriasapi.com — loterías: {SYNC_LOTTERIES}")
+    for code in SYNC_LOTTERIES:
         try:
-            result = await scraper.sync(code)
+            result = await sync_lottery_source(code)
             logger.info(f"  {code}: {result}")
         except Exception as e:
             logger.error(f"  {code}: ERROR — {e}")
@@ -1675,10 +1693,10 @@ def analyze_bet_endpoint(lottery: str, body: BetRequest, limit: int = 500):
 
 @app.post("/api/sync/{lottery}")
 async def sync_lottery(lottery: str):
-    """Fuerza sincronización de una lotería con la SELAE ahora mismo."""
+    """Fuerza sincronización de una lotería con loteriasapi.com ahora mismo."""
     if lottery not in LOTTERIES:
         raise HTTPException(404, f"Lotería no encontrada: {lottery}")
-    result = await scraper.sync(lottery)
+    result = await sync_lottery_source(lottery)
     return result
 
 
@@ -1688,7 +1706,7 @@ async def sync_all_endpoint():
     results = []
     for code in LOTTERIES:
         try:
-            r = await scraper.sync(code)
+            r = await sync_lottery_source(code)
             results.append(r)
         except Exception as e:
             results.append({"lottery": code, "status": "error", "detail": str(e)})
@@ -1712,80 +1730,13 @@ def seed_database(force: bool = False):
         raise HTTPException(500, str(e))
 
 
-# ── Diagnóstico SELAE ─────────────────────────────────────────────────────────
-
-@app.get("/api/debug/connectivity")
-async def debug_connectivity():
-    """Comprueba si el contenedor puede llegar a la SELAE."""
-    import httpx
-    tests = {}
-    urls = [
-        ("selae_home",      "https://www.loteriasyapuestas.es/"),
-        ("selae_servicios", "https://www.loteriasyapuestas.es/servicios/sorteos?game_id=LAPR&num_sorteos=1"),
-        ("google",          "https://www.google.com/"),
-    ]
-    async with httpx.AsyncClient(timeout=10) as client:
-        for name, url in urls:
-            try:
-                r = await client.get(url)
-                tests[name] = {"status": r.status_code,
-                               "content_type": r.headers.get("content-type",""),
-                               "ok": r.status_code < 400,
-                               "body_preview": r.text[:300]}
-            except Exception as e:
-                tests[name] = {"ok": False, "error": str(e)}
-    return tests
-
-
-@app.get("/api/debug/selae/{lottery}")
-async def debug_selae(lottery: str):
-    """
-    Llama a todos los endpoints de la SELAE para esa lotería y devuelve
-    la respuesta cruda. Útil para diagnosticar problemas de sincronización.
-    Accede desde el navegador: http://localhost:8000/api/debug/selae/primitiva
-    """
-    conn = get_conn()
-    cur = conn.cursor()
-    cur.execute("SELECT game_id FROM lotteries WHERE code=%s", (lottery,))
-    row = cur.fetchone()
-    cur.close(); conn.close()
-    if not row:
-        raise HTTPException(404, f"Lotería no encontrada: {lottery}")
-    game_id = row[0]
-    return await scraper.raw_fetch(game_id)
-
-
 @app.get("/api/debug/logs/{lottery}")
 async def debug_sync_logs(lottery: str):
     """Lanza un sync y devuelve el resultado detallado (espera hasta completar)."""
     if lottery not in LOTTERIES:
         raise HTTPException(404, f"Lotería no encontrada: {lottery}")
-    result = await scraper.sync(lottery)
+    result = await sync_lottery_source(lottery)
     return result
-
-
-# ── azarysuerte.es diagnóstico ────────────────────────────────────────────────
-
-@app.get("/api/debug/azarysuerte/{lottery}")
-async def debug_azarysuerte(lottery: str):
-    """
-    Prueba la conexión a azarysuerte.es y muestra los primeros sorteos obtenidos.
-    Accede: http://localhost:8000/api/debug/azarysuerte/euromillon
-    """
-    if lottery not in LOTTERIES:
-        raise HTTPException(404, f"Lotería no encontrada: {lottery}")
-    import asyncio
-    from scraper_azarysuerte import fetch_azarysuerte, CSV_CANDIDATES, HTML_PAGES
-    loop = asyncio.get_event_loop()
-    draws = await loop.run_in_executor(None, fetch_azarysuerte, lottery)
-    return {
-        "lottery":       lottery,
-        "draws_found":   len(draws),
-        "sample":        draws[:3] if draws else [],
-        "csv_urls":      CSV_CANDIDATES.get(lottery, []),
-        "html_url":      HTML_PAGES.get(lottery),
-        "bs4_available": __import__("scraper_azarysuerte")._BS4,
-    }
 
 
 # ── Agente IA — análisis enriquecido de La Quiniela ──────────────────────────
