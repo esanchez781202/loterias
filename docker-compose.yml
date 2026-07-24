@@ -46,9 +46,16 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # Hostname público que debe usar Keycloak al generar issuer/URLs (login,
+      # tokens, endpoints OIDC). En local se queda en "localhost"; en el VPS
+      # se fija en .env a auth.tu-dominio.com (o auth.TU-IP-con-guiones.sslip.io).
+      KC_HOSTNAME: ${KC_HOSTNAME:-localhost}
       KC_HOSTNAME_STRICT: "false"
       KC_HOSTNAME_STRICT_HTTPS: "false"
       KC_HTTP_ENABLED: "true"
+      # Necesario para que Keycloak confíe en los headers X-Forwarded-* que
+      # pone Caddy (si no, puede generar URLs con http:// aunque se acceda por https).
+      KC_PROXY_HEADERS: xforwarded
     command:
       - start-dev
       - --import-realm

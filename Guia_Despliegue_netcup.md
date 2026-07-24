@@ -104,9 +104,25 @@ Antes de esto, apunta en tu proveedor de DNS los registros A de `tu-dominio.com`
 systemctl reload caddy
 ```
 
+**Si no tienes dominio propio**, usa un servicio gratuito tipo sslip.io: cualquier nombre `algo.TU-IP-con-guiones.sslip.io` resuelve automáticamente a esa IP (sin tocar DNS), y Caddy le emite certificado Let's Encrypt igual que a un dominio real. Por ejemplo, con IP `152.53.157.98`, el `Caddyfile` quedaría:
+```
+app.152-53-157-98.sslip.io {
+    reverse_proxy localhost:8080
+}
+
+api.152-53-157-98.sslip.io {
+    reverse_proxy localhost:8000
+}
+
+auth.152-53-157-98.sslip.io {
+    reverse_proxy localhost:8180
+}
+```
+Sustituye `152.53.157.98` por la IP real de tu VPS. No hace falta ningún registro DNS, ve directo a `systemctl reload caddy`.
+
 Caddy pedirá y renovará los certificados TLS solo. Con esto la app queda accesible en `https://tu-dominio.com`, la API en `https://api.tu-dominio.com` y Keycloak en `https://auth.tu-dominio.com`.
 
-Recuerda actualizar `KC_HOSTNAME` en el `.env` al dominio real (`auth.tu-dominio.com`) y volver a levantar Keycloak (`docker compose up -d keycloak`) para que emita tokens con la URL correcta.
+Recuerda actualizar `KC_HOSTNAME` en el `.env` al dominio real (`auth.tu-dominio.com`, o `auth.TU-IP-con-guiones.sslip.io` si usas la alternativa sin dominio) y volver a levantar Keycloak (`docker compose up -d keycloak`) para que emita tokens con la URL correcta.
 
 ## 8. Verificación
 
@@ -127,3 +143,7 @@ Abre `https://tu-dominio.com` en el navegador y prueba el login contra Keycloak.
   Prográmalo con `cron` y copia los `.sql` fuera del servidor (p. ej. a un servicio de backup externo o almacenamiento en otra nube).
 - Actualizar: `docker compose pull && docker compose up -d --build`
 - Nota: Keycloak corre en modo `start-dev`, pensado para desarrollo. Funciona para un proyecto personal, pero si el uso crece conviene pasarlo a modo producción (`kc.sh start` con base de datos propia en vez de H2) más adelante.
+
+## 10. Acceso desde redes con puertos bloqueados (p. ej. firewall corporativo)
+
+Si necesitas probar el deploy desde una red que bloquea puertos no estándar (solo deja pasar 80/443 salientes), expón Keycloak por 443 con Caddy (sección 7) en vez de acceder por `IP:8180`. Si no tienes dominio, usa la alternativa con sslip.io de esa misma sección (no requiere comprar nada ni tocar DNS). Accede por `https://auth...` — va por HTTPS en el 443 estándar, que casi ninguna red corporativa bloquea.

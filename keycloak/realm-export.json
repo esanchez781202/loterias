@@ -25,15 +25,17 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": [
         "http://localhost:8080/*",
-        "http://localhost:4321/*"
+        "http://localhost:4321/*",
+        "https://app.152-53-157-98.sslip.io/*"
       ],
       "webOrigins": [
         "http://localhost:8080",
-        "http://localhost:4321"
+        "http://localhost:4321",
+        "https://app.152-53-157-98.sslip.io"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/*"
+        "post.logout.redirect.uris": "http://localhost:8080/*##https://app.152-53-157-98.sslip.io/*"
       }
     }
   ],

@@ -1,14 +1,29 @@
 /**
  * auth.ts — Integración con Keycloak (OIDC / PKCE)
  * URL pública: se calcula en runtime a partir del host desde el que se accede
- * al frontend (mismo hostname, puerto 8180) — así funciona igual en local,
- * en el VPS por IP, o en un dominio, sin tener que recompilar por entorno.
+ * al frontend — así funciona igual en local, en el VPS por IP, o en un
+ * dominio/subdominio, sin tener que recompilar por entorno.
+ *
+ * - Si el frontend se sirve en un subdominio "app.XXX" (detrás de Caddy,
+ *   con dominio propio o sslip.io), Keycloak se asume en "auth.XXX" por el
+ *   mismo protocolo (443 estándar, sin puerto explícito).
+ * - En cualquier otro caso (localhost, acceso directo por IP:8080, etc.)
+ *   se asume Keycloak en el mismo host, puerto 8180 (como en el compose local).
+ *
  * Realm:       loterias
  * Client:      loterias-app  (público, sin secreto)
  */
 import Keycloak from 'keycloak-js';
 
-const KEYCLOAK_URL   = `${window.location.protocol}//${window.location.hostname}:8180`;
+function resolveKeycloakUrl(): string {
+  const { protocol, hostname } = window.location;
+  if (hostname.startsWith('app.')) {
+    return `${protocol}//auth.${hostname.slice('app.'.length)}`;
+  }
+  return `${protocol}//${hostname}:8180`;
+}
+
+const KEYCLOAK_URL   = resolveKeycloakUrl();
 const KEYCLOAK_REALM = 'loterias';
 const KEYCLOAK_CLIENT = 'loterias-app';
 
